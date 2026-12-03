@@ -44,6 +44,14 @@ docker build -f .ci/test.Dockerfile -t sortimages-test .
 docker run --rm -v "$PWD:/workspace" sortimages-test python3 test_sortinfolder.py
 ```
 
+## CI
+
+The repository uses GitHub Actions for continuous integration (`.github/workflows/ci.yml`).
+The workflow runs on `push` to `main` and on every `pull_request`. The `pytest` job
+executes the test suite with Python 3.12 on `ubuntu-latest`, installs the required
+dependencies (`Pillow`, `exifread`, `piexif`, `pytest`) and runs `pytest --collect-only -q`
+followed by `pytest -q`.
+
 ## Functions
 
 - `setup_logging(level)`: Configures the logging system.
