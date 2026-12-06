@@ -1,4 +1,6 @@
-# Sort images based on their capture date into a folder structure year/month/day
+# 📸 SortImages — sort photos by capture date
+
+![Python](https://img.shields.io/badge/python-3.x-blue)
 
 ## Description
 
