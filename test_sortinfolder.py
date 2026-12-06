@@ -395,6 +395,23 @@ def test_cli_exit_code_end_to_end():
         print("test_cli_exit_code_end_to_end passed!")
 
 
+def test_readme_has_theming_badge_and_title():
+    """Test that README has the correct theming title and Python badge."""
+    with open("README.md", "r", encoding="utf-8") as f:
+        readme_content = f.read()
+
+    lines = readme_content.splitlines()
+
+    # Check title line (line 1) is exactly as specified
+    expected_title = "# 📸 SortImages — sort photos by capture date"
+    assert len(lines) > 0, "README.md should not be empty"
+    assert lines[0] == expected_title, f"Title line mismatch. Expected: '{expected_title}', Got: '{lines[0]}'"
+
+    # Check Python badge is present in README
+    expected_badge = "![Python](https://img.shields.io/badge/python-3.x-blue)"
+    assert expected_badge in readme_content, f"Python badge not found in README. Expected: '{expected_badge}'"
+
+
 if __name__ == "__main__":
     test_help_shows_usage_and_examples()
     print("test_help_shows_usage_and_examples passed")
@@ -413,3 +430,6 @@ if __name__ == "__main__":
 
     test_error_summary_and_exit_code()
     print("test_error_summary_and_exit_code passed")
+
+    test_readme_has_theming_badge_and_title()
+    print("test_readme_has_theming_badge_and_title passed")
