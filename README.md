@@ -64,6 +64,10 @@ The script includes detailed logging for tracking its processing steps and handl
 - The script is designed for JPEG images.
 - Make sure to back up your images before processing.
 
+## Wartung
+
+Automated work is performed via the optio GitHub App; commits appear as optio-agent-ulbi[bot].
+
 ## License
 
 This script is released under the [MIT License](https://opensource.org/licenses/MIT).
