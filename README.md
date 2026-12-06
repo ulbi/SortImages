@@ -44,6 +44,10 @@ docker build -f .ci/test.Dockerfile -t sortimages-test .
 docker run --rm -v "$PWD:/workspace" sortimages-test python3 test_sortinfolder.py
 ```
 
+## Wartung
+
+Automatisierte Arbeiten laufen über die optio GitHub App; Commits erscheinen als optio-agent-ulbi[bot].
+
 ## Functions
 
 - `setup_logging(level)`: Configures the logging system.
