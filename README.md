@@ -44,6 +44,10 @@ docker build -f .ci/test.Dockerfile -t sortimages-test .
 docker run --rm -v "$PWD:/workspace" sortimages-test python3 test_sortinfolder.py
 ```
 
+## Deployment
+
+Deployment is authenticated via the GitHub App (Installation 189272434).
+
 ## Functions
 
 - `setup_logging(level)`: Configures the logging system.
