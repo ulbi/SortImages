@@ -44,6 +44,10 @@ docker build -f .ci/test.Dockerfile -t sortimages-test .
 docker run --rm -v "$PWD:/workspace" sortimages-test python3 test_sortinfolder.py
 ```
 
+## Deployment
+
+Verified cold-start at 2026-12-06 after installation id fix.
+
 ## Functions
 
 - `setup_logging(level)`: Configures the logging system.
