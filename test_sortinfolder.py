@@ -395,6 +395,89 @@ def test_cli_exit_code_end_to_end():
         print("test_cli_exit_code_end_to_end passed!")
 
 
+def _capture_root_log():
+    """Attach a StringIO StreamHandler to the root logger and return it."""
+    import io
+    import logging
+
+    log_capture = io.StringIO()
+    handler = logging.StreamHandler(log_capture)
+    handler.setFormatter(logging.Formatter('%(asctime)s - [Thread %(thread)d] - %(levelname)s - %(message)s'))
+
+    root_logger = logging.getLogger()
+    root_logger.handlers.clear()
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.INFO)
+    return log_capture
+
+
+def _assert_raises(exc_type, func, *args):
+    """Assert that calling func(*args) raises exc_type; return the raised instance."""
+    try:
+        func(*args)
+    except exc_type as exc:
+        return exc
+    except Exception as exc:
+        raise AssertionError(
+            f"Expected {exc_type.__name__}, got {type(exc).__name__}: {exc}"
+        )
+    raise AssertionError(f"Expected {exc_type.__name__}, but no exception was raised")
+
+
+def test_rotate_unidentified_image_error_is_logged():
+    """A non-image file must raise UnidentifiedImageError AND log 'Error in rotating image'."""
+    import logging
+
+    from PIL import UnidentifiedImageError
+
+    from sortinfolder import rotate_image_according_to_exif
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        not_an_image = os.path.join(tmpdir, "broken.jpg")
+        with open(not_an_image, 'wb') as f:
+            f.write(b"This is not a valid image file")
+
+        log_capture = _capture_root_log()
+        try:
+            _assert_raises(
+                UnidentifiedImageError, rotate_image_according_to_exif, not_an_image
+            )
+        finally:
+            logging.getLogger().handlers.clear()
+
+        combined_output = log_capture.getvalue()
+        assert "Error in rotating image" in combined_output, \
+            f"Expected 'Error in rotating image' in log. Got: {combined_output}"
+        assert not_an_image in combined_output, \
+            f"Expected file path {not_an_image} in log. Got: {combined_output}"
+
+        print("test_rotate_unidentified_image_error_is_logged passed!")
+
+
+def test_rotate_oserror_is_propagated_without_message():
+    """A genuine OSError (missing file) must propagate WITHOUT the 'Error in rotating image' log."""
+    import logging
+
+    from sortinfolder import rotate_image_according_to_exif
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        missing_file = os.path.join(tmpdir, "does_not_exist.jpg")
+
+        log_capture = _capture_root_log()
+        try:
+            exc = _assert_raises(OSError, rotate_image_according_to_exif, missing_file)
+            assert isinstance(exc, FileNotFoundError), \
+                f"Expected FileNotFoundError for missing file, got {type(exc).__name__}"
+        finally:
+            logging.getLogger().handlers.clear()
+
+        combined_output = log_capture.getvalue()
+        assert "Error in rotating image" not in combined_output, \
+            f"'Error in rotating image' must NOT appear for OSError. Got: {combined_output}"
+
+        print("test_rotate_oserror_is_propagated_without_message passed!")
+
+
 if __name__ == "__main__":
     test_help_shows_usage_and_examples()
     print("test_help_shows_usage_and_examples passed")
@@ -413,3 +496,9 @@ if __name__ == "__main__":
 
     test_error_summary_and_exit_code()
     print("test_error_summary_and_exit_code passed")
+
+    test_rotate_unidentified_image_error_is_logged()
+    print("test_rotate_unidentified_image_error_is_logged passed")
+
+    test_rotate_oserror_is_propagated_without_message()
+    print("test_rotate_oserror_is_propagated_without_message passed")
