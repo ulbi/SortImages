@@ -5,7 +5,8 @@ import sys
 import tempfile
 
 import piexif
-from PIL import Image
+import pytest
+from PIL import Image, UnidentifiedImageError
 
 
 def test_help_shows_usage_and_examples():
@@ -393,6 +394,27 @@ def test_cli_exit_code_end_to_end():
         assert os.path.exists(os.path.join(expected_folder, "valid2.jpg")), "Valid image should be copied"
 
         print("test_cli_exit_code_end_to_end passed!")
+
+
+def test_rotate_unidentified_image_error_is_logged_and_raised(caplog):
+    """UnidentifiedImageError must reach the specific handler (log + raise),
+    not the silent ``except OSError: raise`` clause (SonarQube S1045)."""
+    import logging
+
+    from sortinfolder import rotate_image_according_to_exif
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        invalid_path = os.path.join(tmpdir, "not_an_image.jpg")
+        with open(invalid_path, "wb") as f:
+            f.write(b"This is not a valid image file")
+
+        with caplog.at_level(logging.ERROR, logger="sortinfolder"):
+            with pytest.raises(UnidentifiedImageError):
+                rotate_image_according_to_exif(invalid_path)
+
+        assert "Error in rotating image" in caplog.text, (
+            f"Expected 'Error in rotating image' in log output. Got: {caplog.text!r}"
+        )
 
 
 if __name__ == "__main__":
