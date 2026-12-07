@@ -5,7 +5,6 @@ import sys
 import tempfile
 
 import piexif
-import pytest
 from PIL import Image, UnidentifiedImageError
 
 
@@ -396,9 +395,10 @@ def test_cli_exit_code_end_to_end():
         print("test_cli_exit_code_end_to_end passed!")
 
 
-def test_rotate_unidentified_image_error_is_logged_and_raised(caplog):
+def test_rotate_unidentified_image_error_is_logged_and_raised():
     """UnidentifiedImageError must reach the specific handler (log + raise),
     not the silent ``except OSError: raise`` clause (SonarQube S1045)."""
+    import io
     import logging
 
     from sortinfolder import rotate_image_according_to_exif
@@ -408,13 +408,26 @@ def test_rotate_unidentified_image_error_is_logged_and_raised(caplog):
         with open(invalid_path, "wb") as f:
             f.write(b"This is not a valid image file")
 
-        with caplog.at_level(logging.ERROR, logger="sortinfolder"):
-            with pytest.raises(UnidentifiedImageError):
+        log_capture = io.StringIO()
+        handler = logging.StreamHandler(log_capture)
+        handler.setLevel(logging.ERROR)
+        logger = logging.getLogger("sortinfolder")
+        logger.addHandler(handler)
+        previous_level = logger.level
+        logger.setLevel(logging.ERROR)
+        try:
+            caught = None
+            try:
                 rotate_image_according_to_exif(invalid_path)
+            except UnidentifiedImageError as e:
+                caught = e
+        finally:
+            logger.removeHandler(handler)
+            logger.setLevel(previous_level)
 
-        assert "Error in rotating image" in caplog.text, (
-            f"Expected 'Error in rotating image' in log output. Got: {caplog.text!r}"
-        )
+        assert isinstance(caught, UnidentifiedImageError), "UnidentifiedImageError should be re-raised"
+        combined_output = log_capture.getvalue()
+        assert "Error in rotating image" in combined_output, f"Expected specific log message. Got: {combined_output!r}"
 
 
 if __name__ == "__main__":
