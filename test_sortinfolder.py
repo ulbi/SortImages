@@ -5,7 +5,7 @@ import sys
 import tempfile
 
 import piexif
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 
 def test_help_shows_usage_and_examples():
@@ -393,6 +393,41 @@ def test_cli_exit_code_end_to_end():
         assert os.path.exists(os.path.join(expected_folder, "valid2.jpg")), "Valid image should be copied"
 
         print("test_cli_exit_code_end_to_end passed!")
+
+
+def test_rotate_unidentified_image_error_is_logged_and_raised():
+    """UnidentifiedImageError must reach the specific handler (log + raise),
+    not the silent ``except OSError: raise`` clause (SonarQube S1045)."""
+    import io
+    import logging
+
+    from sortinfolder import rotate_image_according_to_exif
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        invalid_path = os.path.join(tmpdir, "not_an_image.jpg")
+        with open(invalid_path, "wb") as f:
+            f.write(b"This is not a valid image file")
+
+        log_capture = io.StringIO()
+        handler = logging.StreamHandler(log_capture)
+        handler.setLevel(logging.ERROR)
+        logger = logging.getLogger("sortinfolder")
+        logger.addHandler(handler)
+        previous_level = logger.level
+        logger.setLevel(logging.ERROR)
+        try:
+            caught = None
+            try:
+                rotate_image_according_to_exif(invalid_path)
+            except UnidentifiedImageError as e:
+                caught = e
+        finally:
+            logger.removeHandler(handler)
+            logger.setLevel(previous_level)
+
+        assert isinstance(caught, UnidentifiedImageError), "UnidentifiedImageError should be re-raised"
+        combined_output = log_capture.getvalue()
+        assert "Error in rotating image" in combined_output, f"Expected specific log message. Got: {combined_output!r}"
 
 
 if __name__ == "__main__":

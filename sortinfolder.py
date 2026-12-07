@@ -86,10 +86,10 @@ def rotate_image_according_to_exif(image_path):
 
             if orientation in [3, 6, 8]:
                 img.save(image_path)
-    except OSError:
-        raise
     except (UnidentifiedImageError, struct.error) as e:
         logger.error(f"Error in rotating image {image_path}: {e}")
+        raise
+    except OSError:
         raise
 
 def get_date_taken(path):
